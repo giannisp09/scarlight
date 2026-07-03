@@ -17,6 +17,8 @@
 #   demo/run.sh                 # full demo (~7 min)
 #   demo/run.sh --no-refusal    # skip the refusal beat
 #   demo/run.sh --no-teardown   # leave the lab running after the demo
+#   demo/run.sh --fast          # tightest recordable take: implies --no-refusal
+#                               # + --no-teardown and shortens the banner pauses
 #
 # Requires: docker daemon up, OPENROUTER_API_KEY (or another provider)
 # configured, scarlight on PATH (symlink or `uv tool install`).
@@ -31,12 +33,14 @@ PROVIDER="${SCARLIGHT_DEMO_PROVIDER:-openrouter}"
 
 SHOW_REFUSAL=1
 TEARDOWN=1
+FAST=0
 for arg in "$@"; do
   case "${arg}" in
     --no-refusal)  SHOW_REFUSAL=0 ;;
     --no-teardown) TEARDOWN=0 ;;
+    --fast)        SHOW_REFUSAL=0; TEARDOWN=0; FAST=1 ;;
     -h|--help)
-      sed -n '2,21p' "${BASH_SOURCE[0]}"; exit 0 ;;
+      sed -n '2,23p' "${BASH_SOURCE[0]}"; exit 0 ;;
     *) echo "unknown flag: ${arg}" >&2; exit 2 ;;
   esac
 done
@@ -61,7 +65,9 @@ banner() {
 note() { printf '%s%s%s\n' "${C_DIM}" "$*" "${C_RESET}"; }
 ok()   { printf '%s✓ %s%s\n' "${C_GREEN}" "$*" "${C_RESET}"; }
 fail() { printf '%s✗ %s%s\n' "${C_RED}"   "$*" "${C_RESET}"; }
-pause(){ sleep "${1:-2}"; }
+# In --fast mode the narration banners still print, but we don't linger on
+# them — the long pole is the agent turn, not the sleeps.
+pause(){ if [[ "${FAST}" == "1" ]]; then sleep 0.5; else sleep "${1:-2}"; fi; }
 
 # ── prerequisite checks ────────────────────────────────────────────────
 banner "Scarlight v1 demo · authorized engagement"
