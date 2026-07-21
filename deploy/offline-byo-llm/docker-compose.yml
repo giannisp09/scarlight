@@ -1,0 +1,46 @@
+# =============================================================================
+# Scarlight — OFFLINE deployment using the PARTNER'S OWN LLM
+# =============================================================================
+#   docker compose --env-file scarlight.env up -d
+#
+# Topology:
+#   [ operator ] --:8642--> [ gateway (scarlight-agent) ] --http--> [ PARTNER'S LLM ]
+#                                   |                                  (their host:port)
+#                                   '--docker.sock--> [ scarlight-kali sandbox ]
+#
+# NOTE: unlike the self-contained bundle, this network is NOT `internal: true`.
+# The agent MUST be able to route to the partner's LLM server on their LAN, so
+# it needs normal egress. "Offline" here is guaranteed by the partner's network
+# having no internet route — NOT by Docker. (If their LAN has partial
+# connectivity, restrict the agent host with firewall rules.)
+# =============================================================================
+
+networks:
+  scarlight-net:
+    driver: bridge          # egress ON — the agent must reach the partner's LLM
+
+volumes:
+  scarlight-data:           # /opt/data (sessions, logs, memories)
+
+services:
+  gateway:
+    image: scarlight-agent:latest
+    container_name: scarlight
+    restart: unless-stopped
+    networks: [scarlight-net]
+    env_file: [scarlight.env]
+    # If the partner's LLM is addressed by hostname rather than IP, map it here
+    # so the container can resolve it:
+    # extra_hosts:
+    #   - "llm.internal:10.0.0.50"
+    volumes:
+      - scarlight-data:/opt/data
+      # Offline operator config, mounted over the entrypoint's bootstrap copy.
+      - ./config.yaml:/opt/data/config.yaml:ro
+      # Required so the agent can spawn the scarlight-kali sandbox. Grants
+      # root-equivalent control of the host Docker daemon — dedicate the host.
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "8642:8642"             # OpenAI-compatible API (key-protected) — LAN reachable
+      - "127.0.0.1:9119:9119"   # dashboard — localhost only; SSH-tunnel for remote
+    command: ["gateway", "run"]
