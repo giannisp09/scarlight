@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "scarlight-review"
+dynamic = ["version"]
+description = "Inspect the evidence behind findings in completed Scarlight sessions"
+requires-python = ">=3.11"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = ["pyyaml==6.0.3"]
+
+[project.optional-dependencies]
+web = ["fastapi==0.133.1", "uvicorn==0.41.0"]
+
+[project.urls]
+Repository = "https://github.com/giannisp09/scarlight"
+
+[project.scripts]
+scarlight = "scarlight_review.cli:main"
+
+[tool.setuptools]
+include-package-data = false
+packages = ["scarlight_review"]
+
+[tool.setuptools.dynamic]
+version = {file = "VERSION"}
+
+[tool.setuptools.package-data]
+scarlight_review = ["data/*", "data/**/*", "web_dist/*", "web_dist/assets/*"]

@@ -6,7 +6,26 @@ provider/base_url/api_key empty in AIAgent, causing HTTP 404.
 """
 
 import os
+from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
+
+import pytest
+
+
+@pytest.mark.parametrize(("provider", "url", "key", "warn"), [
+    ("custom", "http://127.0.0.1:11434/v1", "no-key-required", False),
+    ("custom", "http://localhost:11434/v1", "", False),
+    ("custom", "http://[::1]:11434/v1", "", False),
+    ("custom", "https://localhost.example.com/v1", "no-key-required", True),
+    ("openrouter", "https://openrouter.ai/api/v1", "", True),
+    ("openrouter", "https://openrouter.ai/api/v1", "test-key", False),
+])
+def test_session_credential_warning_uses_resolved_endpoint(provider, url, key, warn):
+    from tui_gateway.server import _probe_credentials
+
+    agent = SimpleNamespace(provider=provider, base_url=url, api_key=key)
+    warning = _probe_credentials(agent)
+    assert warning == (f"No API key configured for provider '{provider}'." if warn else "")
 
 
 def test_make_agent_passes_resolved_provider():

@@ -1,5 +1,6 @@
 """_tui_need_npm_install: auto npm when node_modules is behind the lockfile."""
 
+import json
 import os
 from pathlib import Path
 
@@ -14,7 +15,9 @@ def main_mod():
 
 
 def _touch_ink(root: Path) -> None:
-    ink = root / "node_modules" / "@scarlight" / "ink" / "package.json"
+    manifest = Path(__file__).resolve().parents[2] / "ui-tui/packages/hermes-ink/package.json"
+    package_name = json.loads(manifest.read_text())["name"]
+    ink = root / "node_modules" / package_name / "package.json"
     ink.parent.mkdir(parents=True, exist_ok=True)
     ink.write_text("{}")
 

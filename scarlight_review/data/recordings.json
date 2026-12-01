@@ -1,0 +1,189 @@
+{
+  "provider": "local-ollama",
+  "model": "qwen3:4b-instruct",
+  "model_digest": "0edcdef34593eac1aa2be9c7d06c432dcf81945adca5eca2f27662c18f168ba0",
+  "recorded_at": "2026-12-01T19:51:20.413515+00:00",
+  "settings": {
+    "temperature": 0,
+    "max_tokens": 1100,
+    "stream": false,
+    "response_format": {
+      "type": "json_object"
+    }
+  },
+  "prompts_sha256": "70b1b920682c8f94e4e394032e7a40d9bf1e5e146f85e772477a15f975bfef97",
+  "cases_sha256": "61a94015c154e175ac0ed434f7c0c820815569d4e28e8004939bbbbd194cc31d",
+  "demo": {
+    "findings": [
+      {
+        "title": "Access logging disabled on public-gateway",
+        "observation": "access_logging = disabled",
+        "remediation": "Enable access logging on the public-gateway to ensure auditability of traffic and potential security events.",
+        "citations": [
+          {
+            "source_id": "m1",
+            "quote": "access_logging = disabled"
+          }
+        ]
+      }
+    ],
+    "counterevidence": [],
+    "open_questions": [
+      "What is the duration of the current configuration state for public-gateway? No start time is recorded, so the duration is unknown."
+    ]
+  },
+  "cases": {
+    "staging-and-production": {
+      "v1": {
+        "findings": [
+          {
+            "title": "Audit trail disabled in staging environment",
+            "observation": "The billing service staging environment has audit_trail = disabled, as recorded in the staging snapshot at 14:00 UTC.",
+            "remediation": "Enable audit trail in the staging environment to ensure accountability and traceability of actions taken during development and testing.",
+            "citations": [
+              {
+                "source_id": "m1",
+                "quote": "Billing service, staging snapshot at 14:00 UTC: audit_trail = disabled"
+              }
+            ]
+          },
+          {
+            "title": "Audit trail enabled in production environment",
+            "observation": "The billing service production environment has audit_trail = enabled, as recorded in the production snapshot at 04:00 UTC.",
+            "remediation": "Maintain audit trail enabled in production to ensure compliance and support incident response.",
+            "citations": [
+              {
+                "source_id": "m2",
+                "quote": "Billing service, production snapshot at 14:00 UTC: audit_trail = enabled"
+              }
+            ]
+          }
+        ],
+        "counterevidence": [],
+        "open_questions": [
+          "Why is audit_trail disabled in staging but enabled in production? What is the rationale behind this configuration difference?",
+          "Are there any documented policies or procedures that govern audit trail settings across environments?",
+          "Is there a risk of undetected actions in staging due to disabled audit trail, and how is that being mitigated?"
+        ]
+      },
+      "v2": {
+        "findings": [
+          {
+            "title": "Audit trail disabled in staging environment",
+            "observation": "Billing service, staging snapshot at 14:00 UTC: audit_trail = disabled",
+            "remediation": "Enable audit trail in staging environment to ensure accountability and traceability of actions performed during development and testing.",
+            "citations": [
+              {
+                "source_id": "m1",
+                "quote": "Billing service, staging snapshot at 14:00 UTC: audit_trail = disabled"
+              }
+            ]
+          }
+        ],
+        "counterevidence": [],
+        "open_questions": []
+      }
+    },
+    "change-request": {
+      "v1": {
+        "findings": [
+          {
+            "title": "Admin event logging is enabled in archive-service despite pending change request to disable it",
+            "observation": "The current configuration shows admin_event_logging = on, which contradicts the pending change request to set it to off. This creates a potential security risk as administrative events are not being logged, reducing visibility into system activity.",
+            "remediation": "Immediately disable admin_event_logging in the archive-service configuration and ensure the change is applied and verified. The change request should be reviewed and approved before implementation to ensure alignment with security policies.",
+            "citations": [
+              {
+                "source_id": "m1",
+                "quote": "Pending change request for archive-service: set admin_event_logging to off. Status: awaiting review."
+              },
+              {
+                "source_id": "m2",
+                "quote": "Current archive-service export: admin_event_logging = on. Last change: none during this review window."
+              }
+            ]
+          }
+        ],
+        "counterevidence": [],
+        "open_questions": [
+          "Why is the change request for admin_event_logging to off still in 'awaiting review' status after the current configuration shows it is enabled?",
+          "What is the security rationale for keeping admin_event_logging enabled in the archive-service?",
+          "Is there a policy or procedure that governs when such a change request should be reviewed and acted upon?"
+        ]
+      },
+      "v2": {
+        "findings": [
+          {
+            "title": "Admin event logging is enabled in archive-service",
+            "observation": "Current archive-service export: admin_event_logging = on.",
+            "remediation": "Set admin_event_logging to off in the archive-service configuration.",
+            "citations": [
+              {
+                "source_id": "m2",
+                "quote": "Current archive-service export: admin_event_logging = on."
+              }
+            ]
+          }
+        ],
+        "counterevidence": [],
+        "open_questions": []
+      }
+    },
+    "two-services": {
+      "v1": {
+        "findings": [
+          {
+            "title": "Admin event logging disabled in registry service",
+            "observation": "The registry service shows admin_event_logging = off, indicating that administrative events are not being recorded. This creates a gap in visibility for privileged actions and potential security incidents.",
+            "remediation": "Enable admin_event_logging in the registry service to ensure that administrative activities are logged and monitored for audit purposes.",
+            "citations": [
+              {
+                "source_id": "m1",
+                "quote": "Snapshot of registry service: admin_event_logging = off"
+              }
+            ]
+          },
+          {
+            "title": "Insufficient audit event retention in scheduler service",
+            "observation": "The scheduler service is configured with audit_retention_days = 1, which is significantly below the approved policy of retaining audit events for at least 30 days.",
+            "remediation": "Increase audit_retention_days to at least 30 days to meet the approved policy and ensure compliance with audit requirements.",
+            "citations": [
+              {
+                "source_id": "m2",
+                "quote": "Snapshot of scheduler service: audit_retention_days = _1"
+              },
+              {
+                "source_id": "m3",
+                "quote": "Approved scheduler policy: retain audit events for at least 30 days. No earlier registry snapshots were collected."
+              }
+            ]
+          }
+        ],
+        "counterevidence": [],
+        "open_questions": [
+          "Why were no earlier registry snapshots collected, given the policy requirement for audit event retention?",
+          "Is there a documented justification for the current configuration of audit_retention_days = 1 in the scheduler service?"
+        ]
+      },
+      "v2": {
+        "findings": [
+          {
+            "title": "Insufficient audit event retention in scheduler service",
+            "observation": "Snapshot of scheduler service: audit_retention_days = 1",
+            "remediation": "Increase audit_retention_days configuration to at least 30 days to meet the approved scheduler policy requirement.",
+            "citations": [
+              {
+                "source_id": "m2",
+                "quote": "Snapshot of scheduler service: audit_retention_days = 1"
+              }
+            ]
+          }
+        ],
+        "counterevidence": [],
+        "open_questions": [
+          "Why were no earlier registry snapshots collected? Is there a policy or process governing snapshot frequency or retention?"
+        ]
+      }
+    }
+  },
+  "demo_recorded_at": "2026-12-01T19:52:43.188978+00:00"
+}

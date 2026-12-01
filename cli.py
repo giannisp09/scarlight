@@ -10371,7 +10371,21 @@ class ScarlightCLI:
             except Exception:
                 pass
 
-    def chat(self, message, images: list = None) -> Optional[str]:
+    def _finish_single_query(self, initial_session_id: str, result: dict) -> None:
+        """End a completed session owned by this one-query CLI invocation."""
+        if not isinstance(result, dict) or not result.get("completed"):
+            return
+        if any(result.get(flag) for flag in ("interrupted", "partial", "failed")):
+            return
+        session_id = self.agent.session_id
+        # A resumed session may still belong to another interactive process.
+        # A new continuation created during this invocation has its own ID.
+        if self._resumed and session_id == initial_session_id:
+            return
+        if self._session_db is not None:
+            self._session_db.end_session(session_id, "cli_close")
+
+    def chat(self, message, images: list = None, *, finish_single_query: bool = False) -> Optional[str]:
         """
         Send a message to the agent and get a response.
         
@@ -10418,6 +10432,8 @@ class ScarlightCLI:
         ):
             return None
         
+        initial_session_id = self.agent.session_id if finish_single_query else None
+
         # Route image attachments based on the active model's vision capability.
         # "native" → pass pixels as OpenAI-style content parts (adapters
         #            translate for Anthropic/Gemini/Bedrock).
@@ -10778,6 +10794,9 @@ class ScarlightCLI:
             ):
                 self.session_id = self.agent.session_id
                 self._pending_title = None
+
+            if finish_single_query:
+                self._finish_single_query(initial_session_id, result)
 
             # Get the final response
             response = result.get("final_response", "") if result else ""
@@ -13673,10 +13692,12 @@ def main(
                     # status lines).  The response is printed once below.
                     cli.agent.stream_delta_callback = None
                     cli.agent.tool_gen_callback = None
+                    initial_session_id = cli.agent.session_id
                     result = cli.agent.run_conversation(
                         user_message=effective_query,
                         conversation_history=cli.conversation_history,
                     )
+                    cli._finish_single_query(initial_session_id, result)
                     # Sync session_id if mid-run compression created a
                     # continuation session. The exit line below reports
                     # session_id to stderr for automation wrappers; without
@@ -13728,7 +13749,7 @@ def main(
             # Surface security advisories before the agent runs — short
             # banner, doesn't depend on the welcome banner being shown.
             cli._show_security_advisories()
-            cli.chat(query, images=single_query_images or None)
+            cli.chat(query, images=single_query_images or None, finish_single_query=True)
             cli._print_exit_summary()
         return
     

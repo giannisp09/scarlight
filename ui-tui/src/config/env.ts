@@ -1,9 +1,12 @@
 const truthy = (v?: string) => /^(?:1|true|yes|on)$/i.test((v ?? '').trim())
 
-export const STARTUP_RESUME_ID = (process.env.HERMES_TUI_RESUME ?? '').trim()
-export const STARTUP_QUERY = (process.env.HERMES_TUI_QUERY ?? '').trim()
-export const STARTUP_IMAGE = (process.env.HERMES_TUI_IMAGE ?? '').trim()
-export const MOUSE_TRACKING = !truthy(process.env.HERMES_TUI_DISABLE_MOUSE)
+// Python launchers use SCARLIGHT_*; keep honoring existing Hermes launch environments.
+export const launchEnv = (name: string) => process.env[`SCARLIGHT_${name}`] ?? process.env[`HERMES_${name}`]
+
+export const STARTUP_RESUME_ID = (launchEnv('TUI_RESUME') ?? '').trim()
+export const STARTUP_QUERY = (launchEnv('TUI_QUERY') ?? '').trim()
+export const STARTUP_IMAGE = (launchEnv('TUI_IMAGE') ?? '').trim()
+export const MOUSE_TRACKING = !truthy(launchEnv('TUI_DISABLE_MOUSE'))
 export const NO_CONFIRM_DESTRUCTIVE = truthy(process.env.HERMES_TUI_NO_CONFIRM)
 
 // Skip AlternateScreen — TUI renders into the primary buffer so the host

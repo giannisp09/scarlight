@@ -76,7 +76,10 @@ except ImportError:
 WEB_DIST = Path(os.environ["SCARLIGHT_WEB_DIST"]) if "SCARLIGHT_WEB_DIST" in os.environ else Path(__file__).parent / "web_dist"
 _log = logging.getLogger(__name__)
 
+from scarlight_review.web import create_router as create_debrief_router
+
 app = FastAPI(title="Scarlight Agent", version=__version__)
+app.include_router(create_debrief_router(get_scarlight_home()))
 
 # ---------------------------------------------------------------------------
 # Session token for protecting sensitive endpoints (reveal).
@@ -3205,6 +3208,8 @@ def _resolve_chat_argv(
     argv, cwd = _make_tui_argv(PROJECT_ROOT / "ui-tui", tui_dev=False)
     env = os.environ.copy()
     env.setdefault("NODE_ENV", "production")
+    env.setdefault("SCARLIGHT_PYTHON", env.get("HERMES_PYTHON") or sys.executable)
+    env.setdefault("SCARLIGHT_PYTHON_SRC_ROOT", env.get("HERMES_PYTHON_SRC_ROOT") or str(PROJECT_ROOT))
     # Browser-embedded chat should prefer stable wheel-based scrollback over
     # native terminal mouse tracking. When mouse tracking is enabled, wheel
     # events are consumed by the TUI and forwarded as terminal input, which

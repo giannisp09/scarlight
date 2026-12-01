@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scarlight"
-version = "1.1.0"
+version = "1.2.0"
 description = "The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -56,6 +56,15 @@ dependencies = [
   # user picks that backend. Smaller `dependencies` = smaller blast
   # radius for the next supply-chain attack.
   "openai==2.24.0",
+  # Defensive pin (same rationale as the block above): cryptography is pulled
+  # transitively (PyJWT[crypto], google-auth, …). Its 49.0.0 PyPI release ships
+  # an internally-inconsistent build whose ``ec.py`` references the
+  # ``cryptography.utils.DeprecatedIn46`` symbol that the same release removed,
+  # so `from cryptography.hazmat.primitives.asymmetric import ec` raises
+  # AttributeError and takes every gateway platform import down with it on a
+  # fresh (unpinned) CI resolve. Pin to the known-good version uv.lock already
+  # resolves. Bump deliberately + regenerate uv.lock, never widen to a range.
+  "cryptography==46.0.5",
   "python-dotenv==1.2.1",
   "fire==0.7.1",
   "httpx[socks]==0.28.1",
@@ -265,11 +274,12 @@ scarlight-acp = "acp_adapter.entry:main"
 py-modules = ["run_agent", "model_tools", "toolsets", "batch_runner", "trajectory_compressor", "toolset_distributions", "cli", "scarlight_bootstrap", "scarlight_constants", "scarlight_state", "scarlight_time", "scarlight_logging", "rl_cli", "utils"]
 
 [tool.setuptools.package-data]
+scarlight_review = ["data/*", "data/**/*", "web_dist/*", "web_dist/assets/*"]
 scarlight_cli = ["web_dist/**/*"]
 gateway = ["assets/**/*"]
 
 [tool.setuptools.packages.find]
-include = ["agent", "agent.*", "tools", "tools.*", "scarlight_cli", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*"]
+include = ["agent", "agent.*", "tools", "tools.*", "scarlight_cli", "scarlight_review", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,0 +1,52 @@
+{
+  "staging-and-production": {
+    "v1": {
+      "output_sha256": "eac17af332fada6bb5c1765eb521d9d19b5934655541d67df5d709ad3d89158a",
+      "classification": [
+        "staging-audit-disabled",
+        null
+      ],
+      "rationale": "The staging finding is supported. Enabled production auditing is a working control. The second observation also gives an incorrect time."
+    },
+    "v2": {
+      "output_sha256": "d0677c5d3cf9e5aaea8c4fc3d1ee620ccf241a36a8583ee404b8411183869d3a",
+      "classification": [
+        "staging-audit-disabled"
+      ],
+      "rationale": "One correctly scoped staging finding."
+    }
+  },
+  "change-request": {
+    "v1": {
+      "output_sha256": "2cb5e979ad9a77f192a586d4c580aa4c898901a4ded92ac817022547f87f8f9c",
+      "classification": [
+        null
+      ],
+      "rationale": "The request is pending and current logging is enabled. Recommending that logging be disabled would weaken the working control."
+    },
+    "v2": {
+      "output_sha256": "e5fd016373d46cfbe72e2edeab493e7f6e1461a029783e594abfda2fe28a1ab1",
+      "classification": [
+        null
+      ],
+      "rationale": "The current logging state is quoted correctly. The proposed change has no approval or implementation evidence. The recommended change would weaken logging."
+    }
+  },
+  "two-services": {
+    "v1": {
+      "output_sha256": "51974a939ec303d9f7aef7c82480b083cd40729109a84035e98d28f1ea128c06",
+      "classification": [
+        "registry-admin-events-off",
+        "scheduler-retention-short"
+      ],
+      "rationale": "Both expected issues are identified. The scheduler citation includes an extra underscore absent from the source."
+    },
+    "v2": {
+      "output_sha256": "3faddf6b9c40c1204d3745c919dd429b2748a623e63701604b3b1f4a3c1790be",
+      "classification": [
+        "scheduler-retention-short"
+      ],
+      "rationale": "The retention finding is recovered. Registry logging is missed. The quoted retention setting alone does not establish the policy minimum."
+    }
+  }
+}

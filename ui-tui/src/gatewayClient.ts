@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs'
 import { delimiter, resolve } from 'node:path'
 import { createInterface } from 'node:readline'
 
+import { launchEnv } from './config/env.js'
 import type { GatewayEvent } from './gatewayTypes.js'
 import { CircularBuffer } from './lib/circularBuffer.js'
 
@@ -34,7 +35,7 @@ const resolveSidecarUrl = () => {
 }
 
 const resolvePython = (root: string) => {
-  const configured = process.env.HERMES_PYTHON?.trim() || process.env.PYTHON?.trim()
+  const configured = launchEnv('PYTHON')?.trim() || process.env.PYTHON?.trim()
 
   if (configured) {
     return configured
@@ -317,7 +318,7 @@ export class GatewayClient extends EventEmitter {
 
   private startSpawnedGateway(root: string) {
     const python = resolvePython(root)
-    const cwd = process.env.HERMES_CWD || root
+    const cwd = launchEnv('CWD') || root
     const env = { ...process.env }
     const pyPath = env.PYTHONPATH?.trim()
 
@@ -474,7 +475,7 @@ export class GatewayClient extends EventEmitter {
   }
 
   start() {
-    const root = process.env.HERMES_PYTHON_SRC_ROOT ?? resolve(import.meta.dirname, '../../')
+    const root = launchEnv('PYTHON_SRC_ROOT') ?? resolve(import.meta.dirname, '../../')
     const attachUrl = resolveGatewayAttachUrl()
     const sidecarUrl = resolveSidecarUrl()
 

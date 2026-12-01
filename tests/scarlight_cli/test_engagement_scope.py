@@ -107,6 +107,22 @@ class TestDiscovery:
         assert scope is not None
         assert scope.engagement_id == "from-override"
 
+    @pytest.mark.parametrize("ambient", [False, True])
+    def test_missing_explicit_scope_refuses_before_discovery(
+        self, in_isolated_cwd, monkeypatch, ambient
+    ):
+        if ambient:
+            _write(in_isolated_cwd / "engagement.yaml", _valid_scope_dict())
+            _write(Path(os.environ["SCARLIGHT_HOME"]) / "engagement.yaml", _valid_scope_dict())
+        monkeypatch.setenv("SCARLIGHT_ENGAGEMENT", "missing.yaml")
+        with pytest.raises(EngagementScopeError, match=r"SCARLIGHT_ENGAGEMENT.*missing"):
+            assert_active_scope()
+
+    def test_explicit_directory_refuses(self, in_isolated_cwd, monkeypatch):
+        monkeypatch.setenv("SCARLIGHT_ENGAGEMENT", str(in_isolated_cwd))
+        with pytest.raises(EngagementScopeError, match="not a regular file"):
+            load_active_scope()
+
     def test_cwd_engagement_yaml_used_when_no_override(self, in_isolated_cwd):
         _write(in_isolated_cwd / "engagement.yaml", {**_valid_scope_dict(), "engagement_id": "from-cwd"})
         home = Path(os.environ["SCARLIGHT_HOME"])

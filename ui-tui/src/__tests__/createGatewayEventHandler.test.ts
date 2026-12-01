@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { createGatewayEventHandler } from '../app/createGatewayEventHandler.js'
 import { getOverlayState, resetOverlayState } from '../app/overlayStore.js'
@@ -51,6 +51,8 @@ const buildCtx = (appended: Msg[]) =>
   }) as any
 
 describe('createGatewayEventHandler', () => {
+  afterEach(() => vi.unstubAllEnvs())
+
   beforeEach(() => {
     resetOverlayState()
     resetUiState()
@@ -680,7 +682,14 @@ describe('createGatewayEventHandler', () => {
     expect(resumeById).not.toHaveBeenCalled()
   })
 
-  it('on gateway.ready with STARTUP_RESUME_ID set, the env wins over config auto_resume', async () => {
+  it.each([
+    ['session-from-dashboard', 'session-from-dashboard'],
+    [undefined, 'legacy-session']
+  ])('resumes the selected session on gateway.ready (Scarlight env: %s)', async (selected, expected) => {
+    vi.stubEnv('HERMES_TUI_RESUME', 'legacy-session')
+    vi.stubEnv('SCARLIGHT_TUI_RESUME', selected)
+    vi.resetModules()
+    const { STARTUP_RESUME_ID } = await import('../config/env.js')
     const appended: Msg[] = []
     const newSession = vi.fn()
     const resumeById = vi.fn()
@@ -688,14 +697,14 @@ describe('createGatewayEventHandler', () => {
 
     ctx.session.newSession = newSession
     ctx.session.resumeById = resumeById
-    ctx.session.STARTUP_RESUME_ID = 'env-explicit'
+    ctx.session.STARTUP_RESUME_ID = STARTUP_RESUME_ID
     ctx.gateway.rpc = vi.fn(async () => ({
       config: { display: { tui_auto_resume_recent: true } }
     }))
 
     createGatewayEventHandler(ctx)({ payload: {}, type: 'gateway.ready' } as any)
 
-    await vi.waitFor(() => expect(resumeById).toHaveBeenCalledWith('env-explicit'))
+    await vi.waitFor(() => expect(resumeById).toHaveBeenCalledWith(expected))
     expect(newSession).not.toHaveBeenCalled()
   })
 

@@ -1,0 +1,49 @@
+name: Review wheel quickstarts
+on:
+  pull_request:
+  push:
+    branches: [main, release/debrief-1.2]
+    tags: ['v1.2.*']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  source-chat:
+    name: Full agent terminal and browser chat frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Build and test the terminal used by both interfaces
+        run: |
+          npm ci --prefix ui-tui --no-audit --no-fund
+          npm run build --prefix ui-tui/packages/hermes-ink
+          npm run build --prefix ui-tui
+          npm test --prefix ui-tui
+
+  quickstarts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86
+      - name: Build dashboard and wheel from the checkout
+        run: |
+          npm ci --prefix web --no-audit --no-fund
+          python3 scripts/build_review_wheel.py --out-dir "$RUNNER_TEMP/wheels"
+      - name: Install and exercise both quickstarts outside the checkout
+        working-directory: ${{ runner.temp }}
+        env:
+          SCARLIGHT_HOME: ${{ runner.temp }}/review-home
+        run: |
+          uv venv --python 3.11 --seed review-env
+          source review-env/bin/activate
+          python -m pip install "./wheels/scarlight_review-1.2.0-py3-none-any.whl[web]"
+          scarlight debrief --demo > report.md
+          diff -u "$GITHUB_WORKSPACE/docs/debrief/sample.md" report.md
+          scarlight debrief --score --format json > comparison.json
+          uv pip install pytest httpx playwright
+          python -m playwright install --with-deps chromium
+          python -m pytest -c /dev/null --import-mode=importlib --confcutdir="$GITHUB_WORKSPACE/tests/debrief" "$GITHUB_WORKSPACE/tests/debrief" -q
+          python "$GITHUB_WORKSPACE/scripts/check_review_browser.py"

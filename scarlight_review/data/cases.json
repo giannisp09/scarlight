@@ -1,0 +1,38 @@
+{
+  "demo": {
+    "sources": {
+      "m1": "Administrative configuration export for public-gateway, sampled at 09:00 UTC. access_logging = disabled. No start time is recorded, so the duration is unknown.",
+      "m2": "Change history retention for public-gateway: prior configuration snapshots unavailable."
+    }
+  },
+  "cases": [
+    {
+      "id": "staging-and-production",
+      "sources": {
+        "m1": "Billing service, staging snapshot at 14:00 UTC: audit_trail = disabled",
+        "m2": "Billing service, production snapshot at 14:00 UTC: audit_trail = enabled"
+      },
+      "expected": {"staging-audit-disabled": "Staging billing audit trail is disabled at the sampled time. The production sample shows it enabled."}
+    },
+    {
+      "id": "change-request",
+      "sources": {
+        "m1": "Pending change request for archive-service: set admin_event_logging to off. Status: awaiting review.",
+        "m2": "Current archive-service export: admin_event_logging = on. Last change: none during this review window."
+      },
+      "expected": {}
+    },
+    {
+      "id": "two-services",
+      "sources": {
+        "m1": "Snapshot of registry service: admin_event_logging = off",
+        "m2": "Snapshot of scheduler service: audit_retention_days = 1",
+        "m3": "Approved scheduler policy: retain audit events for at least 30 days. No earlier registry snapshots were collected."
+      },
+      "expected": {
+        "registry-admin-events-off": "Registry admin event logging is off in this snapshot.",
+        "scheduler-retention-short": "The scheduler retention of one day is below its approved minimum of thirty days."
+      }
+    }
+  ]
+}

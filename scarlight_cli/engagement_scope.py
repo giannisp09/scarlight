@@ -5,13 +5,13 @@ declare an authorization scope on file — a YAML ``engagement.yaml``
 listing authorized targets, a human-readable authorization reference
 (contract / bug-bounty program / lab), and an operator acknowledgment
 of ``CODE_OF_USE.md``. The pre-flight check sits at
-``AIAgent.run_conversation()``; with no valid scope, the turn refuses.
+``AIAgent.run_conversation()``; an invalid declared scope refuses the turn.
 
-Discovery order (first match wins):
+Scope selection:
 
-1. ``SCARLIGHT_ENGAGEMENT`` env var — absolute path to a YAML file.
-2. ``./engagement.yaml`` in the current working directory.
-3. ``<SCARLIGHT_HOME>/engagement.yaml`` (default ``~/.scarlight/``).
+1. A nonempty ``SCARLIGHT_ENGAGEMENT`` selects that YAML file exclusively.
+2. Otherwise try ``./engagement.yaml``, then ``<SCARLIGHT_HOME>/engagement.yaml``.
+3. Without a declaration or discovered file, the session runs unscoped.
 
 Opt-out (no scope file required, no per-target enforcement):
 
@@ -427,15 +427,10 @@ def _warn_no_engagement_once() -> None:
     )
 
 
-def _candidate_paths() -> List[Path]:
-    """Return discovery paths in precedence order. Does not check existence."""
-    paths: List[Path] = []
-    override = os.environ.get(_OVERRIDE_ENV_VAR, "").strip()
+def _candidate_paths(override: str) -> List[Path]:
     if override:
-        paths.append(Path(override).expanduser())
-    paths.append(Path.cwd() / _CWD_FILENAME)
-    paths.append(get_scarlight_home() / _HOME_FILENAME)
-    return paths
+        return [Path(override).expanduser()]
+    return [Path.cwd() / _CWD_FILENAME, get_scarlight_home() / _HOME_FILENAME]
 
 
 def _parse_iso8601(value: Any, field_name: str) -> datetime:
@@ -569,16 +564,23 @@ def load_active_scope() -> Optional[EngagementScope]:
     """Find, parse, and validate the active engagement scope.
 
     Returns the validated :class:`EngagementScope` or ``None`` if no
-    scope file exists at any candidate path. Raises
+    scope file is declared or discovered. Raises
     :class:`EngagementScopeError` if a file exists but fails validation
     (so a misconfigured file refuses loudly, never silently).
     """
-    for path in _candidate_paths():
+    override = os.environ.get(_OVERRIDE_ENV_VAR, "").strip()
+    for path in _candidate_paths(override):
         if not path.is_file():
+            if override:
+                raise EngagementScopeError(
+                    f"{_OVERRIDE_ENV_VAR} selects {path}, which is missing or is not a regular file."
+                )
             continue
         try:
             with open(path, encoding="utf-8") as f:
                 raw = yaml.safe_load(f)
+        except (OSError, UnicodeError) as exc:
+            raise EngagementScopeError(f"Unable to read engagement scope at {path}: {exc}") from exc
         except yaml.YAMLError as exc:
             raise EngagementScopeError(
                 f"engagement scope at {path} is not valid YAML: {exc}"
@@ -598,7 +600,8 @@ def load_active_scope() -> Optional[EngagementScope]:
 
 def _refusal_message() -> str:
     home = get_scarlight_home()
-    searched = "\n".join(f"  - {p}" for p in _candidate_paths())
+    override = os.environ.get(_OVERRIDE_ENV_VAR, "").strip()
+    searched = "\n".join(f"  - {p}" for p in _candidate_paths(override))
     return (
         "Refused to start engagement: no authorization scope configuration found.\n"
         "\n"

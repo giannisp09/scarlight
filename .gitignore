@@ -84,6 +84,13 @@ models-dev-upstream/
 # in the scarlight-console repo (bridges/). Must NOT enter OSS public history.
 query_bridge.py
 recon_bridge.py
+connectors_bridge.py
 
 # semideus-cognition local agent worktrees / scratch — never committed.
 .semideus/
+
+# Checked-in synthetic recordings and generated review dashboard.
+!scarlight_review/data/
+!scarlight_review/data/**
+scarlight_review/web_dist/
+dist/

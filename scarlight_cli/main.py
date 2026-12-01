@@ -895,7 +895,7 @@ to avoid false-positive reinstalls on every launch.
 
 
 def _tui_need_npm_install(root: Path) -> bool:
-    """True when @scarlight/ink is missing or node_modules is behind package-lock.json.
+    """True when @hermes/ink is missing or node_modules is behind package-lock.json.
 
     Prebuilt bundle mode: when ``dist/entry.js`` exists and there is no
     ``package-lock.json`` (nix install layout only ships ``dist/`` +
@@ -926,7 +926,7 @@ def _tui_need_npm_install(root: Path) -> bool:
     if entry.is_file() and not lock.is_file():
         return False
 
-    ink = root / "node_modules" / "@scarlight" / "ink" / "package.json"
+    ink = root / "node_modules" / "@hermes" / "ink" / "package.json"
     if not ink.is_file():
         return True
     if not lock.is_file():
@@ -1159,11 +1159,9 @@ def _launch_tui(
     )
     os.close(active_session_fd)
     env["SCARLIGHT_TUI_ACTIVE_SESSION_FILE"] = active_session_file
-    env["SCARLIGHT_PYTHON_SRC_ROOT"] = os.environ.get(
-        "SCARLIGHT_PYTHON_SRC_ROOT", str(PROJECT_ROOT)
-    )
-    env.setdefault("SCARLIGHT_PYTHON", sys.executable)
-    env.setdefault("SCARLIGHT_CWD", os.getcwd())
+    env.setdefault("SCARLIGHT_PYTHON_SRC_ROOT", env.get("HERMES_PYTHON_SRC_ROOT") or str(PROJECT_ROOT))
+    env.setdefault("SCARLIGHT_PYTHON", env.get("HERMES_PYTHON") or sys.executable)
+    env.setdefault("SCARLIGHT_CWD", env.get("HERMES_CWD") or os.getcwd())
     env.setdefault("NODE_ENV", "development" if tui_dev else "production")
 
     wt_info = None
@@ -9328,7 +9326,7 @@ _BUILTIN_SUBCOMMANDS = frozenset(
     {
         "acp", "auth", "backup", "checkpoints", "claw", "completion",
         "computer-use",
-        "config", "cron", "curator", "dashboard", "debug", "doctor",
+        "config", "cron", "curator", "dashboard", "debrief", "debug", "doctor",
         "dump", "fallback", "gateway", "hooks", "import", "insights",
         "kanban", "login", "logout", "logs", "lsp", "mcp", "memory",
         "model", "pairing", "plugins", "profile", "sessions", "setup",
@@ -9444,6 +9442,9 @@ def main():
 
     parser, subparsers, chat_parser = build_top_level_parser()
     chat_parser.set_defaults(func=cmd_chat)
+
+    from scarlight_review.cli import add_debrief_parser
+    add_debrief_parser(subparsers)
 
     # =========================================================================
     # model command
