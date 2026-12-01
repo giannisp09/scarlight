@@ -14,8 +14,9 @@ Provides subcommands for:
 import os
 import sys
 
-__version__ = "0.13.0"
-__release_date__ = "2026.5.7"
+from scarlight_review import __version__ as __version__
+
+__release_date__ = "2026.12.1"
 
 
 def _ensure_utf8():

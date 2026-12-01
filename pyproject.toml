@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scarlight"
-version = "1.1.0"
+dynamic = ["version"]
 description = "The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -273,12 +273,16 @@ scarlight-acp = "acp_adapter.entry:main"
 [tool.setuptools]
 py-modules = ["run_agent", "model_tools", "toolsets", "batch_runner", "trajectory_compressor", "toolset_distributions", "cli", "scarlight_bootstrap", "scarlight_constants", "scarlight_state", "scarlight_time", "scarlight_logging", "rl_cli", "utils"]
 
+[tool.setuptools.dynamic]
+version = {attr = "scarlight_review.__version__"}
+
 [tool.setuptools.package-data]
+scarlight_review = ["data/*", "data/**/*", "web_dist/*", "web_dist/assets/*"]
 scarlight_cli = ["web_dist/**/*"]
 gateway = ["assets/**/*"]
 
 [tool.setuptools.packages.find]
-include = ["agent", "agent.*", "tools", "tools.*", "scarlight_cli", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*"]
+include = ["agent", "agent.*", "tools", "tools.*", "scarlight_cli", "scarlight_review", "gateway", "gateway.*", "tui_gateway", "tui_gateway.*", "cron", "acp_adapter", "plugins", "plugins.*", "providers", "providers.*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

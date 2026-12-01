@@ -4,6 +4,12 @@ Thank you for contributing to Scarlight Agent! This guide covers everything you 
 
 ---
 
+## Contribute a debrief case
+
+Start by replaying the sample with `python -m scarlight_review.cli debrief --demo` from the checkout. The sample and the skill comparison work offline. To contribute a case, write a synthetic session, record its expected findings, then compare both review skills against it. Include a case where the evidence leaves a question unresolved. [Recordings, labels, and scoring procedure](scarlight_review/data/README.md)
+
+After installing the development environment, run `python -m pytest tests/debrief -n 0`. Changes to the review UI or wheel also run through the installed-wheel quickstarts in CI.
+
 ## Contribution Priorities
 
 We value contributions in this order:

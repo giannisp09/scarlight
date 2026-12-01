@@ -5,7 +5,7 @@ import {
   useCallback,
   useRef,
 } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -355,6 +355,10 @@ function SessionRow({
           <Badge tone="outline" className="text-[10px]">
             {session.source ?? "local"}
           </Badge>
+          {session.ended_at != null && (
+            <Link to={"/debrief?session=" + encodeURIComponent(session.id)}
+              className="text-sm underline" onClick={event => event.stopPropagation()}>Debrief</Link>
+          )}
           {resumeInChatEnabled && (
             <Button
               ghost
@@ -626,6 +630,7 @@ export default function SessionsPage() {
   return (
     <div className="flex flex-col gap-4">
       <PluginSlot name="sessions:top" />
+      <Link to="/debrief?sample=1" className="self-start text-sm underline">Open sample session</Link>
       <Toast toast={toast} />
 
       <DeleteConfirmDialog

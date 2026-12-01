@@ -9,6 +9,7 @@
     "prebuild": "npm run sync-assets",
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:review": "tsc --project tsconfig.review.json && vite build --config vite.review.config.ts",
     "lint": "eslint .",
     "preview": "vite preview"
   },

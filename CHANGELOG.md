@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.2.0] — Session debriefs
+
+- Inspect a recorded session from the terminal or local browser, follow citations, and download the same Markdown or JSON report.
+- Review completed sessions using redacted excerpts and an explicitly selected local or hosted model. Saved reports are checked for changes to their cited sources.
+- Rescore two review skills on three recorded cases. The new skill produced fewer unsupported findings and missed one issue found by its predecessor.
+- Install the standalone review wheel in a dedicated environment. Its web extra includes the local server and the wheel ships the compiled dashboard.
+
 ## [1.1.0] - 2026-07-01
 
 ### Added
@@ -49,6 +56,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Authorized Use Policy (`CODE_OF_USE.md`) and security trust model
   (`SECURITY.md`).
 
-[Unreleased]: https://github.com/giannisp09/scarlight/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/giannisp09/scarlight/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/giannisp09/scarlight/releases/tag/v1.2.0
 [1.1.0]: https://github.com/giannisp09/scarlight/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/giannisp09/scarlight/releases/tag/v1.0.0

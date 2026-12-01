@@ -76,7 +76,10 @@ except ImportError:
 WEB_DIST = Path(os.environ["SCARLIGHT_WEB_DIST"]) if "SCARLIGHT_WEB_DIST" in os.environ else Path(__file__).parent / "web_dist"
 _log = logging.getLogger(__name__)
 
+from scarlight_review.web import create_router as create_debrief_router
+
 app = FastAPI(title="Scarlight Agent", version=__version__)
+app.include_router(create_debrief_router(get_scarlight_home()))
 
 # ---------------------------------------------------------------------------
 # Session token for protecting sensitive endpoints (reveal).
