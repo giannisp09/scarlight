@@ -27,7 +27,7 @@ from scarlight_cli.model_normalize import normalize_model_for_provider
 from scarlight_cli.model_switch import switch_model
 
 
-# Live catalog opencode-go currently returns from /v1/models (snapshot).
+# Fixed catalog snapshot for the picker and the provider's /v1/models endpoint.
 _OPENCODE_GO_LIVE = [
     "minimax-m2.7", "minimax-m2.5",
     "kimi-k2.6", "kimi-k2.5",
@@ -120,17 +120,15 @@ def _run_switch(raw_input: str, **extra):
     )
     defaults.update(extra)
 
-    def fake_list_provider_models(provider: str):
-        if provider == "opencode-go":
-            return list(_OPENCODE_GO_LIVE)
-        # For other providers, return empty so tests don't depend on them.
-        return []
-
-    with patch(
-        "scarlight_cli.model_switch.list_provider_models",
-        side_effect=fake_list_provider_models,
+    catalog = {"opencode-go": {"models": {mid: {} for mid in _OPENCODE_GO_LIVE}}}
+    with (
+        patch("agent.models_dev.fetch_models_dev", return_value=catalog),
+        patch("scarlight_cli.models.fetch_api_models", return_value=_OPENCODE_GO_LIVE) as probe,
     ):
-        return switch_model(raw_input=raw_input, **defaults)
+        result = switch_model(raw_input=raw_input, **defaults)
+    probe.assert_called_once()
+    assert result.success, result.error_message
+    return result
 
 
 def test_deepseek_v4_flash_stays_on_opencode_go():
