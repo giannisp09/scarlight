@@ -4,6 +4,7 @@ import argparse
 import shutil
 import subprocess
 import tempfile
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,6 +27,9 @@ def main():
         parser.exit(1, "Dashboard build did not produce the release entry point.\n")
     with tempfile.TemporaryDirectory(prefix="scarlight-review-build-") as directory:
         stage = Path(directory)
+        with (ROOT / "pyproject.toml").open("rb") as metadata:
+            release_version = tomllib.load(metadata)["project"]["version"]
+        (stage / "VERSION").write_text(release_version + "\n", encoding="ascii")
         shutil.copyfile(ROOT / "packaging/review/pyproject.toml", stage / "pyproject.toml")
         for filename in ("LICENSE", "NOTICE"):
             shutil.copyfile(ROOT / filename, stage / filename)

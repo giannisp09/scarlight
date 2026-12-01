@@ -1,5 +1,6 @@
 import io
 import json
+from email.message import Message
 from urllib import error
 
 import pytest
@@ -48,14 +49,17 @@ def test_one_tool_free_review_sends_only_redacted_selected_text(monkeypatch):
             assert "secret-on-disk" not in req.data.decode()
             assert "person@example.com" not in req.data.decode()
             assert json.loads(body["messages"][1]["content"]) == {
-                "m8": "service disabled\n[redacted]\n[redacted]"
+                "m8": "service disabled\n[redacted]\n[redacted]\n[redacted]\nclient [redacted] --status"
             }
             return io.BytesIO(json.dumps(response).encode())
 
     monkeypatch.setattr(provider.request, "build_opener", lambda *args: CapturingOpener())
     monkeypatch.setenv("TEST_REVIEW_KEY", "local-test-value")
     profile = provider.Profile("Work", "review-model", "https://provider.example/v1", "TEST_REVIEW_KEY")
-    result = provider.generate(profile, {"m8": "service disabled\nAPI_KEY=secret-on-disk\nperson@example.com"})
+    result = provider.generate(profile, {"m8": (
+        "service disabled\nAPI_KEY=secret-on-disk\nperson@example.com\nclient_secret: |-\n"
+        "  block-canary\n  second-canary\nclient --password 'argument canary' --status"
+    )})
     assert result == draft
 
 
@@ -77,7 +81,7 @@ def test_provider_response_cannot_request_tool_execution(monkeypatch):
 def test_provider_failure_never_includes_response_body(monkeypatch):
     class BrokenOpener:
         def open(self, req, timeout):
-            raise error.HTTPError(req.full_url, 400, "sensitive excerpt", {}, None)
+            raise error.HTTPError(req.full_url, 400, "sensitive excerpt", Message(), None)
 
     monkeypatch.setattr(provider.request, "build_opener", lambda *args: BrokenOpener())
     with pytest.raises(ValueError, match="HTTP 400") as exc:

@@ -1,10 +1,10 @@
 # Scarlight
 
-Scarlight is a security agent with a read-only debrief for completed sessions. Open a finding, inspect the exact tool output it cites, and hand the report to the engineer responsible for the fix.
+Scarlight is a security agent with a read-only debrief for completed sessions. Open a finding, inspect the excerpt it cites, and hand the report to the engineer responsible for the fix.
 
 ![Scarlight showing a finding about disabled access logging alongside the cited configuration snapshot](docs/debrief/dashboard.png)
 
-**[Read the sample report](docs/debrief/sample.md)** · **[Inspect the recorded skill comparison](scarlight_review/data/README.md)** · **[GitHub releases](https://github.com/giannisp09/scarlight/releases)**
+**[Read the sample report](docs/debrief/sample.md)** · **[How Scarlight works](docs/debrief/architecture.md)** · **[Inspect the recorded skill comparison](scarlight_review/data/README.md)** · **[GitHub releases](https://github.com/giannisp09/scarlight/releases)**
 
 ## Try the release
 
@@ -56,7 +56,7 @@ scarlight debrief SESSION_ID --provider local-review
 scarlight debrief SESSION_ID --output debrief.md
 ```
 
-Repeat `--source ID` to choose particular excerpts when previewing or generating. A fresh review sends selected, redacted tool output to the chosen provider. Reopening a saved report checks its citations against the current source. A matched citation establishes that the quoted text occurs in that source. Review the interpretation, counterevidence, and proposed remediation before acting.
+Repeat `--source ID` to choose particular excerpts when previewing or generating. A fresh review sends selected, redacted tool output to the chosen provider. Reopening a saved report checks its citations against the current source. Selection uses up to 32 eligible tool messages in chronological order, 3,000 characters per excerpt and 32,000 characters overall. Redaction masks common credential formats. Inspect the preview for context-specific secrets before using a hosted provider. A matched citation establishes that the quoted text occurs in that source. Review the interpretation, counterevidence, and proposed remediation before acting.
 
 ## Evaluate a skill change
 
@@ -70,6 +70,6 @@ This rescores genuine model recordings offline. The comparison includes expected
 
 The source checkout provides the full agent, its existing `scarlight sessions export` command, and the integrated review workflow. For source installation and the test suite, see the [contributor guide](CONTRIBUTING.md) and the [Windows installer](scripts/install.ps1). The standalone release wheel contains the session review CLI and browser application.
 
-In the full agent, an explicit engagement configuration restricts targets. Without an engagement file, a session runs unscoped. An explicitly requested missing or invalid file is rejected. See the [security policy](SECURITY.md) and [authorized use policy](CODE_OF_USE.md).
+In the full agent, an explicit engagement configuration restricts targets. Without an engagement file, a session runs unscoped. Set `SCARLIGHT_ENGAGEMENT` to select a specific file. A missing or invalid file at that path stops the session. See the [security policy](SECURITY.md) and [authorized use policy](CODE_OF_USE.md).
 
 Scarlight is derived from Hermes Agent. The project is distributed under Apache-2.0 with upstream attribution in [NOTICE](NOTICE). The debrief’s evidence links and visible review gaps are inspired by [ARTEX](https://github.com/BaaRai/ARTEX).

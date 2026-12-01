@@ -25,7 +25,17 @@ _SECRET_KEY = (
     r"authorization|cookie|passphrase|access[_-]?key)[\w.-]*|auth|pwd|signature|session[_-]?id)"
 )
 _SECRET_LINE = re.compile(
-    rf"""(?im)(?<![\w.-])["']?{_SECRET_KEY}["']?\s*[:=]\s*[^\n]*"""
+    rf"""(?im)(?<![\w.-])["']?{_SECRET_KEY}["']?[ \t]*[:=][ \t]*[^\n]*"""
+)
+_YAML_SECRET_HEADER = re.compile(
+    rf"""(?ix)^(?P<prefix>[ \t]*(?:-[ \t]+)*)
+         ["']?{_SECRET_KEY}["']?[ \t]*:[ \t]*
+         (?:[|>](?:[1-9][+-]?|[+-][1-9]?)?[ \t]*)?(?:\#.*)?$"""
+)
+# Treat a quoted, escaped, or concatenated shell word as a single value.
+_SHELL_WORD = r"""(?:'[^']*(?:'|\Z)|"(?:\\[\s\S]|[^"\\])*(?:"|\Z)|\\[\s\S]|[^\s'"\\;&|<>])+"""
+_SECRET_OPTION = re.compile(
+    rf"(?i)(?<![\w-])--{_SECRET_KEY}(?:[ \t]*=[ \t]*|[ \t]+)(?:\\\n[ \t]*)*{_SHELL_WORD}"
 )
 _PRIVATE_KEY = re.compile(
     r"-----BEGIN [^-\r\n]*PRIVATE KEY-----[\s\S]*?(?:-----END [^-\r\n]*PRIVATE KEY-----|\Z)"
@@ -46,10 +56,31 @@ _CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]"
 _TEXT_FIELDS = ("text", "output", "stdout", "stderr", "content", "result", "message")
 
 
+def _redact_yaml_blocks(text: str) -> str:
+    """Consume a credential field's indented YAML content, retaining the siblings."""
+    lines = []
+    parent_indent = None
+    for line in text.split("\n"):
+        if parent_indent is not None:
+            if not line.strip() or len(line) - len(line.lstrip(" \t")) > parent_indent:
+                continue
+            parent_indent = None
+        header = _YAML_SECRET_HEADER.fullmatch(line)
+        if header:
+            prefix = header["prefix"]
+            parent_indent = len(prefix)
+            lines.append(prefix + _MARKER)
+        else:
+            lines.append(line)
+    return "\n".join(lines)
+
+
 def redact_excerpt(text: str) -> str:
     """Mask common credentials and personal identifiers in reviewable text."""
     text = _PRIVATE_KEY.sub(_MARKER, text)
     text = _CONTROL.sub("", text.replace("\r\n", "\n").replace("\r", "\n"))
+    text = _redact_yaml_blocks(text)
+    text = _SECRET_OPTION.sub(_MARKER, text)
     text = _QUERY.sub(r"\1?[redacted]", text)
     text = _USERINFO.sub(r"\1[redacted]@", text)
     for pattern in (_SECRET_LINE, _BEARER, _KNOWN_TOKEN, _EMAIL, _PHONE, _IP):

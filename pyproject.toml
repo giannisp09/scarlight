@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "scarlight"
-dynamic = ["version"]
+version = "1.2.0"
 description = "The self-improving AI agent — creates skills from experience, improves them during use, and runs anywhere"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -272,9 +272,6 @@ scarlight-acp = "acp_adapter.entry:main"
 
 [tool.setuptools]
 py-modules = ["run_agent", "model_tools", "toolsets", "batch_runner", "trajectory_compressor", "toolset_distributions", "cli", "scarlight_bootstrap", "scarlight_constants", "scarlight_state", "scarlight_time", "scarlight_logging", "rl_cli", "utils"]
-
-[tool.setuptools.dynamic]
-version = {attr = "scarlight_review.__version__"}
 
 [tool.setuptools.package-data]
 scarlight_review = ["data/*", "data/**/*", "web_dist/*", "web_dist/assets/*"]

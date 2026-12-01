@@ -25,7 +25,7 @@ include-package-data = false
 packages = ["scarlight_review"]
 
 [tool.setuptools.dynamic]
-version = {attr = "scarlight_review.__version__"}
+version = {file = "VERSION"}
 
 [tool.setuptools.package-data]
 scarlight_review = ["data/*", "data/**/*", "web_dist/*", "web_dist/assets/*"]

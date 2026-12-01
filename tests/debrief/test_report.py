@@ -97,6 +97,43 @@ def test_redacts_sensitive_text_and_is_idempotent(secret):
     assert redact_excerpt(redacted) == redacted
 
 
+@pytest.mark.parametrize("header", [
+    "password: |", "'access_token': >-", "client_secret: |+2 # key material",
+    '"api-key": >2-', "credentials:",
+])
+def test_indented_secret_blocks_preserve_following_yaml_sibling(header):
+    text = "services:\n  - " + header + "\n      first-canary\n\n      second-canary\n    audit: enabled\n  - healthy"
+    expected = "services:\n  - [redacted]\n    audit: enabled\n  - healthy"
+    assert redact_excerpt(text) == expected
+
+
+@pytest.mark.parametrize("option", [
+    "--password fake-canary", "--TOKEN=fake-canary", '--api-key "fake canary"',
+    "--client-secret='fake canary'", r'--password "fake \"canary\""', r"--password fake\ canary",
+    "--token " + "\\" + "\n  fake-canary",
+])
+def test_cli_secret_options_preserve_neighbouring_evidence(option):
+    assert redact_excerpt("client " + option + " --status okay\nlogging enabled") == (
+        "client [redacted] --status okay\nlogging enabled"
+    )
+
+
+def test_no_credentials_in_saved_report_exports(database, tmp_path):
+    text = "snapshot: valid\napi_token: |\n  first-canary\n  second-canary\nrun --password 'third-canary'\naudit: enabled"
+    with sqlite3.connect(database) as db:
+        db.execute("UPDATE messages SET content=? WHERE id=2", (text,))
+    sources = session_sources(database, "completed")
+    response = draft()
+    response["findings"][0]["observation"] = text
+    response["findings"][0]["citations"][0]["quote"] = "audit: enabled"
+    saved = tmp_path / "debriefs.sqlite"
+    save_report(saved, build(sources, response))
+    review = require_report(saved, "completed", sources)
+    for shared in (sources["m2"], render_json(review), render_markdown(review)):
+        assert "canary" not in shared and "audit: enabled" in shared
+    assert review["findings"][0]["citations"][0]["status"] == "citation matched"
+
+
 def test_reports_are_projected_and_provider_status_is_not_trusted(database, tmp_path):
     sources = session_sources(database, "completed")
     value = draft()
