@@ -2235,22 +2235,12 @@ class TestPtyWebSocket:
             msg = conn.receive_text()
             assert "pty missing" in msg or "unavailable" in msg.lower() or "pty" in msg.lower()
 
-    def test_resume_parameter_is_forwarded_to_argv(self, monkeypatch):
-        captured: dict = {}
+    def test_resume_parameter_reaches_child_environment(self, monkeypatch, tmp_path):
+        argv = [sys.executable, "-c", "import os; print(os.environ['SCARLIGHT_TUI_RESUME'])"]
+        monkeypatch.setattr("scarlight_cli.main._make_tui_argv", lambda *a, **kw: (argv, tmp_path))
 
-        def fake_resolve(resume=None, sidecar_url=None):
-            captured["resume"] = resume
-            return (["/bin/sh", "-c", "printf resume-arg-ok"], None, None)
-
-        monkeypatch.setattr(self.ws_module, "_resolve_chat_argv", fake_resolve)
-
-        with self.client.websocket_connect(self._url(resume="sess-42")) as conn:
-            # Drain briefly so the handler actually invokes the resolver.
-            try:
-                conn.receive_bytes()
-            except Exception:
-                pass
-        assert captured.get("resume") == "sess-42"
+        with self.client.websocket_connect(self._url(resume="session-from-dashboard")) as conn:
+            assert conn.receive_bytes().strip() == b"session-from-dashboard"
 
     def test_channel_param_propagates_sidecar_url(self, monkeypatch):
         """When /api/pty is opened with ?channel=, the PTY child gets a

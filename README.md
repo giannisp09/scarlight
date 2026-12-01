@@ -66,6 +66,16 @@ scarlight debrief --score
 
 This rescores genuine model recordings offline. The comparison includes expected findings recovered, unsupported findings, exact citation matches, and the cases where a skill regressed. Contributors can add a labeled synthetic case or propose a change to the review instructions. [Evaluation and reproduction](scarlight_review/data/README.md)
 
+## Start a live agent session
+
+From the full [source installation](CONTRIBUTING.md#development-setup) with a configured model, run `scarlight chat` for an interactive terminal session. To use the browser on macOS or Linux, install Node.js and npm, then run:
+
+```sh
+scarlight dashboard --tui
+```
+
+Open **Chat** to give the agent a task. The chat terminal shows the conversation, and the sidebar lists tool calls as they run. Open **Sessions** to inspect saved messages. A completed session can then be debriefed. The standalone Review wheel starts at this last step.
+
 ## Agent and project
 
 The source checkout provides the full agent, its existing `scarlight sessions export` command, and the integrated review workflow. For source installation and the test suite, see the [contributor guide](CONTRIBUTING.md) and the [Windows installer](scripts/install.ps1). The standalone release wheel contains the session review CLI and browser application.

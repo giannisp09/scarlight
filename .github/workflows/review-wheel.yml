@@ -9,6 +9,19 @@ permissions:
   contents: read
 
 jobs:
+  source-chat:
+    name: Full agent terminal and browser chat frontend
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+      - name: Build and test the terminal used by both interfaces
+        run: |
+          npm ci --prefix ui-tui --no-audit --no-fund
+          npm run build --prefix ui-tui/packages/hermes-ink
+          npm run build --prefix ui-tui
+          npm test --prefix ui-tui
+
   quickstarts:
     runs-on: ubuntu-latest
     timeout-minutes: 12

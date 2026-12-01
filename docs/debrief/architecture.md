@@ -4,7 +4,7 @@ The source installation runs the security agent. The standalone review wheel can
 
 ```mermaid
 flowchart TD
-    A["Operator request"] --> B["Agent loop and configured model"]
+    A["CLI chat or full dashboard Chat"] --> B["Agent loop and configured model"]
     B --> C["Enabled tool dispatcher"]
     C -->|"observed result"| B
     B --> S[("state.db · session and messages")]
@@ -18,6 +18,8 @@ flowchart TD
 ```
 
 **During the session.** The harness supplies the model with the available tools, dispatches requested calls and returns their results to the model. A short read-only observation and a multi-turn investigation use the same conversation loop. The session store keeps tool messages alongside the conversation. The configured tools, runtime backend, and engagement settings determine what a particular run can do. [Agent loop](../../run_agent.py) · [Tool dispatch](../../model_tools.py) · [Session persistence](../../scarlight_state.py)
+
+**At the keyboard or in the browser.** The source CLI starts a conversation with `scarlight chat`. The source dashboard starts its interactive Chat tab with `scarlight dashboard --tui`. A browser terminal connects over a local WebSocket to the terminal UI and its Python gateway. Both interfaces reach the same agent loop. The model can state a plan, use the task-list tool, or call another enabled tool directly. The observable record consists of messages, tool arguments, tool results and the final answer. The sidebar subscribes to tool events while a turn is running. [Dashboard terminal](../../web/src/pages/ChatPage.tsx) · [Tool activity sidebar](../../web/src/components/ChatSidebar.tsx) · [Terminal gateway](../../tui_gateway/server.py)
 
 **After the session.** The reviewer opens the source database read-only. Each eligible tool message gets a reference such as `m12`. The user chooses a provider and can preview or narrow the excerpts. Only selected, redacted observations go to that provider. A fresh review asks for findings, remediation, counterevidence, citations, and open questions. Replaying the bundled example uses its recorded response. [Evidence selection](../../scarlight_review/report.py) · [Provider request](../../scarlight_review/provider.py)
 

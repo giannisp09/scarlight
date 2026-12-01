@@ -1323,7 +1323,14 @@ def _probe_credentials(agent) -> str:
         key = getattr(agent, "api_key", "") or ""
         provider = getattr(agent, "provider", "") or ""
         if not key or key == "no-key-required":
-            return f"No API key configured for provider '{provider}'. First message will fail."
+            # The custom runtime also serves keyless local endpoints (e.g. Ollama).
+            if provider == "custom":
+                from scarlight_cli.runtime_provider import _loopback_hostname
+                from utils import base_url_hostname
+
+                if _loopback_hostname(base_url_hostname(getattr(agent, "base_url", "") or "")):
+                    return ""
+            return f"No API key configured for provider '{provider}'."
     except Exception:
         pass
     return ""
