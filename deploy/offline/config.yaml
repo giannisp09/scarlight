@@ -1,0 +1,44 @@
+# =============================================================================
+# Scarlight — OFFLINE / AIR-GAPPED operator config
+# =============================================================================
+# Mounted read-only over /opt/data/config.yaml by docker-compose.offline.yml.
+# Every setting here exists to keep a `docker load`-ed Scarlight fully offline:
+# no remote LLM, no apt-on-first-use, no runtime pip, no telemetry.
+#
+# THREE switches make this offline-safe (see README.md "The four landmines"):
+#   1. model.*      -> the brain is a LOCAL Ollama, not a cloud API
+#   2. terminal.*   -> the sandbox is the PRE-BAKED scarlight-kali image
+#   3. security.*   -> runtime dependency installs are DISABLED
+# =============================================================================
+
+model:
+  # The agent's reasoning brain. This name MUST match the model baked into the
+  # bundle (build-bundle.sh, MODEL=...). Change both together, or the agent will
+  # ask Ollama for a model that was never shipped.
+  default: "qwen2.5:32b"
+  # "ollama" is an alias for the "custom" OpenAI-compatible provider
+  # (plugins/model-providers/custom/__init__.py).
+  provider: "ollama"
+  # The local inference server, reachable by service name on the internal network.
+  base_url: "http://ollama:11434/v1"
+  # Ollama ignores the key, but some OpenAI clients refuse an empty one.
+  api_key: "sk-offline-local"
+  # Uncomment if context-window auto-detection is wrong for your model / num_ctx.
+  # context_length: 32768
+  # ollama_num_ctx: 32768
+
+terminal:
+  # Offensive commands run in an isolated container spawned via the host Docker
+  # socket. Point it at the PRE-BAKED toolset image so there is NO
+  # apt-install-on-first-use (which would fail hard with no internet).
+  backend: "docker"
+  docker_image: "scarlight-kali:latest"
+  cwd: "/workspace"
+  timeout: 180
+  lifetime_seconds: 300
+
+security:
+  # No runtime `pip install` (tools/lazy_deps.py). Everything needed is already
+  # in the image. Opt-in backends that need extra wheels (some TTS, cloud memory)
+  # will report FeatureUnavailable instead of trying — and failing — to reach PyPI.
+  allow_lazy_installs: false

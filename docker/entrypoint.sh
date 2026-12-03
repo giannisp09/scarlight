@@ -19,7 +19,22 @@ if [ "$(id -u)" = "0" ]; then
         echo "Changing scarlight GID to $SCARLIGHT_GID"
         # -o allows non-unique GID (e.g. macOS GID 20 "staff" may already exist
         # as "dialout" in the Debian-based container image)
-        groupmod -o -g "$HERMES_GID" hermes 2>/dev/null || true
+        groupmod -o -g "$SCARLIGHT_GID" scarlight 2>/dev/null || true
+    fi
+
+    # Grant the scarlight user access to a bind-mounted Docker socket so it can
+    # spawn sandbox containers (Docker-out-of-Docker, per tools/environments/docker.py).
+    # Set SCARLIGHT_DOCKER_GID to the host's docker group gid:
+    #   getent group docker | cut -d: -f3
+    # gosu re-reads /etc/group during the privilege drop below, so a usermod here
+    # survives it — a compose `group_add:` would NOT (gosu resets supplementary
+    # groups to the target user's /etc/group membership).
+    if [ -n "$SCARLIGHT_DOCKER_GID" ]; then
+        if ! getent group "$SCARLIGHT_DOCKER_GID" >/dev/null 2>&1; then
+            groupadd -o -g "$SCARLIGHT_DOCKER_GID" hostdocker 2>/dev/null || true
+        fi
+        _hostdocker_grp="$(getent group "$SCARLIGHT_DOCKER_GID" | cut -d: -f1)"
+        usermod -aG "${_hostdocker_grp:-hostdocker}" scarlight 2>/dev/null || true
     fi
 
     # Fix ownership of the data volume. When SCARLIGHT_UID remaps the scarlight user,

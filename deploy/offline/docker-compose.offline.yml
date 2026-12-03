@@ -1,0 +1,67 @@
+# =============================================================================
+# Scarlight — fully OFFLINE / air-gapped deployment
+# =============================================================================
+#   docker compose -f docker-compose.offline.yml --env-file scarlight.env up -d
+#
+# Topology:
+#
+#   [ partner / operator ]
+#        |  HTTP  :8642  (OpenAI-compatible, bearer-auth)
+#        v
+#   [ gateway (scarlight-agent) ] --http--> [ ollama ]   the LOCAL LLM "brain"
+#        |                                    :11434
+#        |  /var/run/docker.sock
+#        v
+#   [ scarlight-kali sandbox ]   spawned per-engagement, holds the offensive tools
+#
+# The `scarlight-net` bridge is `internal: true`: containers can reach each
+# other but have NO route to the internet. Published ports (8642/9119) still
+# work — they are host-level DNAT, independent of egress.
+# =============================================================================
+
+networks:
+  scarlight-net:
+    driver: bridge
+    internal: true          # no internet egress for agent <-> LLM
+
+volumes:
+  scarlight-data:           # /opt/data (sessions, logs, memories) — created fresh
+  scarlight-ollama-models:  # model weights — restored from the bundle by load-bundle.sh
+    external: true
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    container_name: scarlight-ollama
+    restart: unless-stopped
+    networks: [scarlight-net]
+    volumes:
+      - scarlight-ollama-models:/root/.ollama
+    # ---- GPU: uncomment for NVIDIA. CPU-only works for SMALL models only. -----
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+
+  gateway:
+    image: scarlight-agent:latest
+    container_name: scarlight
+    restart: unless-stopped
+    depends_on: [ollama]
+    networks: [scarlight-net]
+    env_file: [scarlight.env]
+    volumes:
+      - scarlight-data:/opt/data
+      # Offline operator config, mounted over the entrypoint's bootstrap copy.
+      - ./config.yaml:/opt/data/config.yaml:ro
+      # Required so the agent can spawn the scarlight-kali sandbox. This grants
+      # the container root-equivalent control of the host Docker daemon — run
+      # ONLY on a host you dedicate to Scarlight. See README "Security caveats".
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "8642:8642"             # OpenAI-compatible API (key-protected) — LAN reachable
+      - "127.0.0.1:9119:9119"   # dashboard — localhost only; SSH-tunnel for remote access
+    command: ["gateway", "run"]

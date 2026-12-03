@@ -1,0 +1,36 @@
+# =============================================================================
+# Scarlight — OFFLINE with the PARTNER'S OWN LLM (bring-your-own-LLM)
+# =============================================================================
+# Same offline hardening as ../offline/config.yaml, but NO bundled model:
+# the agent's brain is an LLM server the partner ALREADY runs on-prem.
+# You ship only the scarlight-agent + scarlight-kali images.
+#
+# The ONE thing to configure: point model.base_url at their server.
+# =============================================================================
+
+model:
+  # The model name the partner's server serves / advertises on GET /v1/models.
+  default: "REPLACE-with-partner-model-name"     # e.g. "Qwen2.5-72B-Instruct"
+  # "custom" = any OpenAI-compatible endpoint (vLLM, TGI, llama.cpp, LM Studio,
+  # an internal gateway). If their server is specifically Ollama, use "ollama".
+  provider: "custom"
+  # The partner's LLM endpoint. MUST include the /v1 suffix. Examples:
+  #   vLLM / generic:  http://10.0.0.50:8000/v1
+  #   their Ollama:    http://10.0.0.50:11434/v1
+  base_url: "http://REPLACE-partner-llm-host:8000/v1"
+  # If their server requires a bearer token, set it; otherwise a harmless dummy.
+  api_key: "REPLACE-if-their-server-needs-a-key"
+  # Set only if their server does NOT expose /v1/models for auto-detection:
+  # context_length: 32768
+
+terminal:
+  # Offensive commands still run in the PRE-BAKED sandbox (no apt-on-first-use).
+  backend: "docker"
+  docker_image: "scarlight-kali:latest"
+  cwd: "/workspace"
+  timeout: 180
+  lifetime_seconds: 300
+
+security:
+  # No runtime pip installs.
+  allow_lazy_installs: false
